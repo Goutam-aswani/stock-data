@@ -13,17 +13,17 @@
   };
 
   const elements = {
-    activeItems: document.getElementById("active-items"),
-    totalValue: document.getElementById("total-value"),
-    lowStock: document.getElementById("low-stock"),
-    syncedAt: document.getElementById("synced-at"),
+    stockCount: document.getElementById("stock-count"),
+    stockList: document.getElementById("stock-list"),
+    stockSearch: document.getElementById("stock-search"),
     syncStatus: document.getElementById("sync-status"),
     statusDot: document.getElementById("status-dot"),
+    syncedAt: document.getElementById("synced-at"),
     inventoryCount: document.getElementById("inventory-count"),
     inventoryList: document.getElementById("inventory-list"),
+    inventorySearch: document.getElementById("inventory-search"),
     viewTitle: document.getElementById("view-title"),
     viewDescription: document.getElementById("view-description"),
-    search: document.getElementById("stock-search"),
     errorBanner: document.getElementById("error-banner"),
     viewButtons: [...document.querySelectorAll(".view-button")]
   };
@@ -35,14 +35,6 @@
 
   function formatNumber(value) {
     return toNumber(value).toLocaleString("en-IN", { maximumFractionDigits: 2 });
-  }
-
-  function formatCurrency(value) {
-    return toNumber(value).toLocaleString("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 2
-    });
   }
 
   function escapeHtml(value) {
@@ -58,16 +50,14 @@
           name: row[0] || "",
           group: row[1] || "",
           qty: toNumber(row[2]),
-          unit: row[3] || "",
-          value: toNumber(row[4])
+          unit: row[3] || ""
         };
       }
       return {
         name: row.name || row.item || "",
         group: row.group || "",
         qty: toNumber(row.qty ?? row.quantity),
-        unit: row.unit || "",
-        value: toNumber(row.value)
+        unit: row.unit || ""
       };
     }).filter((row) => row.name);
   }
@@ -103,15 +93,43 @@
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
   }
 
+  function renderStockList() {
+    const query = elements.stockSearch.value.trim().toLowerCase();
+    const rows = stockRows.filter((row) =>
+      [row.name, row.group, row.unit].join(" ").toLowerCase().includes(query)
+    );
+
+    elements.stockCount.textContent = query
+      ? `${formatNumber(rows.length)} of ${formatNumber(stockRows.length)} items`
+      : `${formatNumber(stockRows.length)} items · All individual stock`;
+
+    if (!rows.length) {
+      elements.stockList.innerHTML = `
+        <li class="empty-state">${
+          query ? "No items match your search." : "No stock items are available yet."
+        }</li>
+      `;
+      return;
+    }
+
+    elements.stockList.innerHTML = rows.map((row) => `
+      <li class="stock-item">
+        <span class="stock-item-name">${escapeHtml(row.name)}</span>
+        <span class="stock-item-quantity">
+          ${formatNumber(row.qty)}${row.unit ? ` ${escapeHtml(row.unit)}` : ""}
+        </span>
+      </li>
+    `).join("");
+  }
+
   function renderTable(rows, view) {
-    const isGroupView = view === "group";
-    const headings = isGroupView
-      ? ["Stock item", "Closing quantity", "Stock value"]
+    const headings = view === "group"
+      ? ["Stock item", "Closing quantity"]
       : ["Stock item", "Group", "Closing quantity"];
     const body = rows.map((row) => {
       const quantity = `${formatNumber(row.qty)}${row.unit ? ` ${escapeHtml(row.unit)}` : ""}`;
-      const cells = isGroupView
-        ? `<td>${escapeHtml(row.name)}</td><td class="numeric">${quantity}</td><td class="numeric">${formatCurrency(row.value)}</td>`
+      const cells = view === "group"
+        ? `<td>${escapeHtml(row.name)}</td><td class="numeric">${quantity}</td>`
         : `<td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.group || "Uncategorized")}</td><td class="numeric">${quantity}</td>`;
       return `<tr>${cells}</tr>`;
     }).join("");
@@ -132,9 +150,7 @@
     elements.inventoryList.innerHTML = groups.map(([name, rows], index) => {
       const panelId = `inventory-panel-${view}-${index}`;
       const expanded = expandedCollections[view].has(name);
-      const details = view === "group"
-        ? `${rows.length} ${rows.length === 1 ? "item" : "items"} · ${formatCurrency(rows.reduce((sum, row) => sum + row.value, 0))} value`
-        : `${rows.length} ${rows.length === 1 ? "stock line" : "stock lines"}`;
+      const details = `${rows.length} ${rows.length === 1 ? "item" : "items"}`;
 
       return `
         <section class="collection">
@@ -166,7 +182,7 @@
   }
 
   function renderInventory() {
-    const query = elements.search.value.trim().toLowerCase();
+    const query = elements.inventorySearch.value.trim().toLowerCase();
     const sourceRows = activeView === "group" ? stockRows : godownRows;
     const rows = sourceRows.filter((row) => {
       const searchable = activeView === "group"
@@ -234,20 +250,9 @@
 
       stockRows = normalizeStock(data.stock);
       godownRows = normalizeGodowns(data.godowns);
-      const summary = data.summary;
-
-      elements.activeItems.textContent = formatNumber(
-        summary.activeItems ?? summary.active_items ?? stockRows.length
-      );
-      elements.totalValue.textContent = formatCurrency(
-        summary.totalStockValue ?? summary.total_stock_value
-      );
-      elements.lowStock.textContent = formatNumber(
-        summary.lowStockCount ?? summary.low_stock_count
-      );
       elements.syncedAt.textContent =
-        summary.syncedAt || summary.synced_at || "Sync time unavailable";
-
+        data.summary.syncedAt || data.summary.synced_at || "Sync time unavailable";
+      renderStockList();
       renderInventory();
       clearError();
       elements.syncStatus.textContent = "Connected to Tally";
@@ -267,7 +272,8 @@
       renderInventory();
     });
   });
-  elements.search.addEventListener("input", renderInventory);
+  elements.stockSearch.addEventListener("input", renderStockList);
+  elements.inventorySearch.addEventListener("input", renderInventory);
 
   loadDashboard();
   window.setInterval(loadDashboard, refreshSeconds * 1000);
