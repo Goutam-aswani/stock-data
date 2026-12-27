@@ -28,14 +28,6 @@
         <ul id="stock-list" class="stock-list" aria-label="All stock items">
           <li class="empty-state">Loading your stock…</li>
         </ul>
-
-        <footer class="sidebar-footer">
-          <span class="sync-indicator" id="status-dot"></span>
-          <div class="sync-copy">
-            <span id="sync-status" class="sync-label">Loading stock…</span>
-            <span id="synced-at" class="sync-time">Checking latest sync</span>
-          </div>
-        </footer>
       </aside>
 
       <section class="inventory-pane" aria-labelledby="view-title">
@@ -74,6 +66,13 @@
         <div id="inventory-list" class="inventory-list" aria-live="polite">
           <div class="empty-state">Loading your stock…</div>
         </div>
+        <footer class="inventory-footer">
+          <span class="sync-indicator" id="status-dot"></span>
+          <div class="sync-copy">
+            <span id="sync-status" class="sync-label">Loading stock…</span>
+            <span id="synced-at" class="sync-time">Checking latest sync</span>
+          </div>
+        </footer>
       </section>
     </main>
 

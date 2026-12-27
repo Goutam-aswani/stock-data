@@ -202,7 +202,7 @@ h2 {
   white-space: nowrap;
 }
 
-.sidebar-footer {
+.inventory-footer {
   display: flex;
   min-height: 59px;
   align-items: center;
@@ -210,6 +210,7 @@ h2 {
   border-top: 1px solid var(--border);
   background: var(--surface-muted);
   padding: 10px 26px;
+  margin: 0 -26px -15px;
 }
 
 .sync-indicator {
@@ -499,37 +500,24 @@ tbody tr:last-child td {
   }
 
   .stock-browser {
+    display: block;
     height: auto;
     min-height: calc(100vh - 24px);
-    grid-template-columns: 1fr;
   }
 
   .item-sidebar {
-    max-height: 370px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .sidebar-header,
-  .sidebar-meta,
-  .sidebar-footer {
-    padding-right: 18px;
-    padding-left: 18px;
-  }
-
-  .stock-list {
-    flex: none;
-    max-height: 190px;
-  }
-
-  .stock-item {
-    padding-right: 18px;
-    padding-left: 18px;
+    display: none;
   }
 
   .inventory-pane {
-    min-height: 490px;
+    min-height: calc(100vh - 24px);
     padding: 21px 18px 12px;
+  }
+
+  .inventory-footer {
+    margin: 0 -18px -12px;
+    padding-right: 18px;
+    padding-left: 18px;
   }
 
   .toolbar-actions {
