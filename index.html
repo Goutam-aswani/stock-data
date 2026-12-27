@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Tally Stock Dashboard</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="dashboard">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Live inventory</p>
+        <h1>Stock Dashboard</h1>
+      </div>
+      <div class="sync-status">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="sync-status">Loading data...</span>
+      </div>
+    </header>
+
+    <section class="summary-grid" aria-label="Inventory summary">
+      <article class="summary-card">
+        <p>Active items</p>
+        <strong id="active-items">--</strong>
+      </article>
+      <article class="summary-card">
+        <p>Total stock value</p>
+        <strong id="total-value">--</strong>
+      </article>
+      <article class="summary-card">
+        <p>Low stock items</p>
+        <strong id="low-stock">--</strong>
+      </article>
+      <article class="summary-card">
+        <p>Last synced</p>
+        <strong id="synced-at">--</strong>
+      </article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Stock location</p>
+            <h2>Stock by godown</h2>
+          </div>
+          <span class="badge" id="godown-count">0 locations</span>
+        </div>
+        <div id="godown-list" class="godown-list"></div>
+      </article>
+
+      <article class="panel table-panel">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Inventory</p>
+            <h2>Current stock</h2>
+          </div>
+          <input id="stock-search" type="search" placeholder="Search stock..." aria-label="Search stock">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Group</th>
+                <th>Quantity</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody id="stock-table"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <div class="error-banner" id="error-banner" hidden></div>
+  </main>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
