@@ -5,6 +5,12 @@
   const apiUrl = String(config.apiUrl || "").trim();
   const refreshSeconds = Number(config.refreshSeconds) || 30;
   let stockRows = [];
+  let godownRows = [];
+  let activeView = "group";
+  const expandedCollections = {
+    group: new Set(),
+    godown: new Set()
+  };
 
   const elements = {
     activeItems: document.getElementById("active-items"),
@@ -13,29 +19,182 @@
     syncedAt: document.getElementById("synced-at"),
     syncStatus: document.getElementById("sync-status"),
     statusDot: document.getElementById("status-dot"),
-    godownList: document.getElementById("godown-list"),
-    godownCount: document.getElementById("godown-count"),
-    stockTable: document.getElementById("stock-table"),
+    inventoryCount: document.getElementById("inventory-count"),
+    inventoryList: document.getElementById("inventory-list"),
+    viewTitle: document.getElementById("view-title"),
+    viewDescription: document.getElementById("view-description"),
     search: document.getElementById("stock-search"),
-    errorBanner: document.getElementById("error-banner")
+    errorBanner: document.getElementById("error-banner"),
+    viewButtons: [...document.querySelectorAll(".view-button")]
   };
 
+  function toNumber(value) {
+    const number = Number(String(value ?? "").replace(/,/g, ""));
+    return Number.isFinite(number) ? number : 0;
+  }
+
   function formatNumber(value) {
-    const number = Number(value);
-    return Number.isFinite(number)
-      ? number.toLocaleString("en-IN", { maximumFractionDigits: 2 })
-      : "0";
+    return toNumber(value).toLocaleString("en-IN", { maximumFractionDigits: 2 });
   }
 
   function formatCurrency(value) {
-    const number = Number(value);
-    return Number.isFinite(number)
-      ? number.toLocaleString("en-IN", {
-          style: "currency",
-          currency: "INR",
-          maximumFractionDigits: 2
-        })
-      : "₹0";
+    return toNumber(value).toLocaleString("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2
+    });
+  }
+
+  function escapeHtml(value) {
+    const span = document.createElement("span");
+    span.textContent = String(value ?? "");
+    return span.innerHTML;
+  }
+
+  function normalizeStock(stock) {
+    return stock.map((row) => {
+      if (Array.isArray(row)) {
+        return {
+          name: row[0] || "",
+          group: row[1] || "",
+          qty: toNumber(row[2]),
+          unit: row[3] || "",
+          value: toNumber(row[4])
+        };
+      }
+      return {
+        name: row.name || row.item || "",
+        group: row.group || "",
+        qty: toNumber(row.qty ?? row.quantity),
+        unit: row.unit || "",
+        value: toNumber(row.value)
+      };
+    }).filter((row) => row.name);
+  }
+
+  function normalizeGodowns(godowns) {
+    return godowns.map((row) => {
+      if (Array.isArray(row)) {
+        return {
+          name: row[0] || "",
+          godown: row[1] || "",
+          qty: toNumber(row[2]),
+          unit: row[3] || "",
+          group: row[4] || ""
+        };
+      }
+      return {
+        name: row.name || row.item || "",
+        godown: row.godown || row.location || "",
+        qty: toNumber(row.qty ?? row.quantity),
+        unit: row.unit || "",
+        group: row.group || ""
+      };
+    }).filter((row) => row.name && row.godown);
+  }
+
+  function groupBy(rows, getKey) {
+    const groups = new Map();
+    rows.forEach((row) => {
+      const key = getKey(row) || "Uncategorized";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    });
+    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }
+
+  function renderTable(rows, view) {
+    const isGroupView = view === "group";
+    const headings = isGroupView
+      ? ["Stock item", "Closing quantity", "Stock value"]
+      : ["Stock item", "Group", "Closing quantity"];
+    const body = rows.map((row) => {
+      const quantity = `${formatNumber(row.qty)}${row.unit ? ` ${escapeHtml(row.unit)}` : ""}`;
+      const cells = isGroupView
+        ? `<td>${escapeHtml(row.name)}</td><td class="numeric">${quantity}</td><td class="numeric">${formatCurrency(row.value)}</td>`
+        : `<td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.group || "Uncategorized")}</td><td class="numeric">${quantity}</td>`;
+      return `<tr>${cells}</tr>`;
+    }).join("");
+
+    return `
+      <div class="table-wrap">
+        <table>
+          <thead><tr>${headings.map((heading) => `<th>${heading}</th>`).join("")}</tr></thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderCollections(groups, view) {
+    if (!groups.length) return;
+
+    elements.inventoryList.innerHTML = groups.map(([name, rows], index) => {
+      const panelId = `inventory-panel-${view}-${index}`;
+      const expanded = expandedCollections[view].has(name);
+      const details = view === "group"
+        ? `${rows.length} ${rows.length === 1 ? "item" : "items"} · ${formatCurrency(rows.reduce((sum, row) => sum + row.value, 0))} value`
+        : `${rows.length} ${rows.length === 1 ? "stock line" : "stock lines"}`;
+
+      return `
+        <section class="collection">
+          <button class="collection-toggle" type="button" aria-expanded="${expanded}" aria-controls="${panelId}">
+            <span class="collection-chevron" aria-hidden="true"></span>
+            <span class="collection-name">${escapeHtml(name)}</span>
+            <span class="collection-details">${details}</span>
+          </button>
+          <div class="collection-content" id="${panelId}"${expanded ? "" : " hidden"}>
+            ${renderTable(rows, view)}
+          </div>
+        </section>
+      `;
+    }).join("");
+
+    elements.inventoryList.querySelectorAll(".collection-toggle").forEach((button, index) => {
+      button.addEventListener("click", () => {
+        const expanded = button.getAttribute("aria-expanded") === "true";
+        const key = groups[index][0];
+        if (expanded) {
+          expandedCollections[view].delete(key);
+        } else {
+          expandedCollections[view].add(key);
+        }
+        button.setAttribute("aria-expanded", String(!expanded));
+        document.getElementById(button.getAttribute("aria-controls")).hidden = expanded;
+      });
+    });
+  }
+
+  function renderInventory() {
+    const query = elements.search.value.trim().toLowerCase();
+    const sourceRows = activeView === "group" ? stockRows : godownRows;
+    const rows = sourceRows.filter((row) => {
+      const searchable = activeView === "group"
+        ? [row.name, row.group, row.unit]
+        : [row.name, row.group, row.unit, row.godown];
+      return searchable.join(" ").toLowerCase().includes(query);
+    });
+    const groups = groupBy(rows, (row) => activeView === "group" ? row.group : row.godown);
+
+    elements.viewTitle.textContent = activeView === "group" ? "Stock by group" : "Stock by godown";
+    elements.viewDescription.textContent = activeView === "group"
+      ? "Choose a group to see its stock items."
+      : "Choose a godown to see the stock kept there.";
+    elements.inventoryCount.textContent = activeView === "group"
+      ? `${formatNumber(rows.length)} ${rows.length === 1 ? "item" : "items"} · ${formatNumber(groups.length)} ${groups.length === 1 ? "group" : "groups"}`
+      : `${formatNumber(rows.length)} ${rows.length === 1 ? "stock line" : "stock lines"} · ${formatNumber(groups.length)} ${groups.length === 1 ? "godown" : "godowns"}`;
+
+    if (!rows.length) {
+      const message = query
+        ? "No inventory matches your search."
+        : activeView === "group"
+          ? "No stock items are available yet."
+          : "No godown stock is available yet.";
+      elements.inventoryList.innerHTML = `<div class="empty-state">${message}</div>`;
+      return;
+    }
+
+    renderCollections(groups, activeView);
   }
 
   function showError(message) {
@@ -50,107 +209,6 @@
     elements.statusDot.classList.remove("error");
   }
 
-  function normalizeStock(stock) {
-    if (!Array.isArray(stock)) return [];
-    return stock.map((row) => {
-      if (Array.isArray(row)) {
-        return {
-          name: row[0] || "",
-          group: row[1] || "",
-          qty: Number(row[2] || 0),
-          unit: row[3] || "",
-          value: Number(row[4] || 0)
-        };
-      }
-      return {
-        name: row.name || row.item || "",
-        group: row.group || "",
-        qty: Number(row.qty || row.quantity || 0),
-        unit: row.unit || "",
-        value: Number(row.value || 0)
-      };
-    });
-  }
-
-  function normalizeGodowns(godowns) {
-    if (!Array.isArray(godowns)) return [];
-
-    const totals = new Map();
-    godowns.forEach((row) => {
-      let name;
-      let qty;
-      if (Array.isArray(row)) {
-        name = row[1] || "";
-        qty = Number(row[2] || 0);
-      } else {
-        name = row.godown || row.location || row.name || "";
-        qty = Number(row.qty || row.quantity || 0);
-      }
-      if (!name) return;
-      totals.set(name, (totals.get(name) || 0) + qty);
-    });
-    return [...totals.entries()]
-      .map(([name, qty]) => ({ name, qty }))
-      .sort((a, b) => b.qty - a.qty);
-  }
-
-  function renderStock(rows) {
-    if (!rows.length) {
-      elements.stockTable.innerHTML =
-        '<tr><td colspan="4" class="empty-state">No stock data</td></tr>';
-      return;
-    }
-
-    elements.stockTable.innerHTML = rows.map((row) => `
-      <tr>
-        <td>${escapeHtml(row.name)}</td>
-        <td>${escapeHtml(row.group)}</td>
-        <td>${formatNumber(row.qty)} ${escapeHtml(row.unit)}</td>
-        <td>${formatCurrency(row.value)}</td>
-      </tr>
-    `).join("");
-  }
-
-  function renderGodowns(rows) {
-    elements.godownCount.textContent =
-      `${rows.length} ${rows.length === 1 ? "location" : "locations"}`;
-
-    if (!rows.length) {
-      elements.godownList.innerHTML =
-        '<div class="empty-state">No godown data</div>';
-      return;
-    }
-
-    elements.godownList.innerHTML = rows.map((row) => `
-      <div class="godown-row">
-        <div>
-          <div class="godown-name">${escapeHtml(row.name)}</div>
-        </div>
-        <span class="godown-value">${formatNumber(row.qty)}</span>
-      </div>
-    `).join("");
-  }
-
-  function escapeHtml(value) {
-    const span = document.createElement("span");
-    span.textContent = String(value);
-    return span.innerHTML;
-  }
-
-  function applySearch() {
-    const query = elements.search.value.trim().toLowerCase();
-    if (!query) {
-      renderStock(stockRows);
-      return;
-    }
-    renderStock(stockRows.filter((row) =>
-      [row.name, row.group, row.unit]
-        .join(" ")
-        .toLowerCase()
-        .includes(query)
-    ));
-  }
-
   async function loadDashboard() {
     if (!apiUrl || apiUrl.includes("YOUR_")) {
       showError("Add the Apps Script /exec API URL to config.js.");
@@ -162,32 +220,55 @@
       if (!response.ok) throw new Error(`API returned HTTP ${response.status}`);
 
       const data = await response.json();
-      const summary = data.summary || {};
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("The Apps Script returned an invalid response.");
+      }
+      if (data.ok === false || data.error) {
+        throw new Error(data.error || "The Apps Script rejected the request.");
+      }
+      if (!data.summary || typeof data.summary !== "object" ||
+          Array.isArray(data.summary) || !Array.isArray(data.stock) ||
+          !Array.isArray(data.godowns)) {
+        throw new Error("The API response is missing summary, stock, or godown data.");
+      }
+
       stockRows = normalizeStock(data.stock);
-      const godowns = normalizeGodowns(data.godowns);
+      godownRows = normalizeGodowns(data.godowns);
+      const summary = data.summary;
 
-      elements.activeItems.textContent =
-        formatNumber(summary.activeItems ?? summary.active_items ?? stockRows.length);
-      elements.totalValue.textContent =
-        formatCurrency(summary.totalStockValue ?? summary.total_stock_value);
-      elements.lowStock.textContent =
-        formatNumber(summary.lowStockCount ?? summary.low_stock_count);
-      elements.syncedAt.textContent =
-        summary.syncedAt || summary.synced_at || "Unknown";
-
-      renderStock(stockRows);
-      renderGodowns(godowns);
-      clearError();
-      elements.syncStatus.textContent = "Synced from Tally";
-      elements.statusDot.classList.remove("error");
-    } catch (error) {
-      showError(
-        `Dashboard API could not be loaded. Confirm Apps Script deploys doGet() and allows Anyone access. ${error.message}`
+      elements.activeItems.textContent = formatNumber(
+        summary.activeItems ?? summary.active_items ?? stockRows.length
       );
+      elements.totalValue.textContent = formatCurrency(
+        summary.totalStockValue ?? summary.total_stock_value
+      );
+      elements.lowStock.textContent = formatNumber(
+        summary.lowStockCount ?? summary.low_stock_count
+      );
+      elements.syncedAt.textContent =
+        summary.syncedAt || summary.synced_at || "Sync time unavailable";
+
+      renderInventory();
+      clearError();
+      elements.syncStatus.textContent = "Connected to Tally";
+    } catch (error) {
+      showError(`Could not load inventory. ${error.message}`);
     }
   }
 
-  elements.search.addEventListener("input", applySearch);
+  elements.viewButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      activeView = button.dataset.view;
+      elements.viewButtons.forEach((viewButton) => {
+        const selected = viewButton === button;
+        viewButton.classList.toggle("is-active", selected);
+        viewButton.setAttribute("aria-pressed", String(selected));
+      });
+      renderInventory();
+    });
+  });
+  elements.search.addEventListener("input", renderInventory);
+
   loadDashboard();
   window.setInterval(loadDashboard, refreshSeconds * 1000);
 })();

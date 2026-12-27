@@ -3,80 +3,87 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
-  <title>Tally Stock Dashboard</title>
+  <meta name="theme-color" content="#f4f6f8">
+  <title>Stock overview | Tally Inventory</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main class="dashboard">
+  <div class="dashboard">
     <header class="topbar">
-      <div>
-        <p class="eyebrow">Live inventory</p>
-        <h1>Stock Dashboard</h1>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">S</div>
+        <div>
+          <p class="eyebrow">Tally inventory</p>
+          <h1>Stock overview</h1>
+        </div>
       </div>
-      <div class="sync-status">
-        <span class="status-dot" id="status-dot"></span>
-        <span id="sync-status">Loading data...</span>
+      <div class="sync-block">
+        <span class="sync-indicator" id="status-dot"></span>
+        <div>
+          <span id="sync-status" class="sync-label">Loading stock…</span>
+          <span id="synced-at" class="sync-time">Checking latest sync</span>
+        </div>
       </div>
     </header>
 
     <section class="summary-grid" aria-label="Inventory summary">
       <article class="summary-card">
-        <p>Active items</p>
+        <p>Active stock items</p>
         <strong id="active-items">--</strong>
       </article>
       <article class="summary-card">
-        <p>Total stock value</p>
+        <p>Estimated stock value</p>
         <strong id="total-value">--</strong>
       </article>
       <article class="summary-card">
-        <p>Low stock items</p>
+        <p>Low stock items <span class="summary-note">10 or less</span></p>
         <strong id="low-stock">--</strong>
       </article>
-      <article class="summary-card">
-        <p>Last synced</p>
-        <strong id="synced-at">--</strong>
-      </article>
     </section>
 
-    <section class="content-grid">
-      <article class="panel">
-        <div class="panel-header">
-          <div>
-            <p class="eyebrow">Stock location</p>
-            <h2>Stock by godown</h2>
+    <main>
+      <section class="inventory-panel" aria-labelledby="view-title">
+        <div class="inventory-toolbar">
+          <div class="view-heading">
+            <p class="eyebrow">Browse inventory</p>
+            <h2 id="view-title">Stock by group</h2>
+            <p id="view-description" class="view-description">
+              Choose a group to see its stock items.
+            </p>
           </div>
-          <span class="badge" id="godown-count">0 locations</span>
-        </div>
-        <div id="godown-list" class="godown-list"></div>
-      </article>
-
-      <article class="panel table-panel">
-        <div class="panel-header">
-          <div>
-            <p class="eyebrow">Inventory</p>
-            <h2>Current stock</h2>
+          <div class="toolbar-actions">
+            <nav class="view-switch" aria-label="Choose inventory view">
+              <button type="button" class="view-button is-active" data-view="group" aria-pressed="true">
+                By group
+              </button>
+              <button type="button" class="view-button" data-view="godown" aria-pressed="false">
+                By godown
+              </button>
+            </nav>
+            <label class="search-box">
+              <span class="sr-only">Search inventory</span>
+              <svg aria-hidden="true" viewBox="0 0 20 20">
+                <circle cx="8.5" cy="8.5" r="5.5"></circle>
+                <path d="m13 13 4 4"></path>
+              </svg>
+              <input id="stock-search" type="search" placeholder="Search stock…">
+            </label>
           </div>
-          <input id="stock-search" type="search" placeholder="Search stock..." aria-label="Search stock">
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Group</th>
-                <th>Quantity</th>
-                <th>Value</th>
-              </tr>
-            </thead>
-            <tbody id="stock-table"></tbody>
-          </table>
-        </div>
-      </article>
-    </section>
 
-    <div class="error-banner" id="error-banner" hidden></div>
-  </main>
+        <div class="inventory-meta">
+          <span id="inventory-count">Loading inventory…</span>
+          <span class="meta-hint">Select a row to expand</span>
+        </div>
+        <div id="inventory-list" class="inventory-list" aria-live="polite">
+          <div class="empty-state">Loading your stock…</div>
+        </div>
+      </section>
+    </main>
+
+    <div class="error-banner" id="error-banner" role="alert" hidden></div>
+    <footer class="footer">Inventory data is refreshed automatically.</footer>
+  </div>
 
   <script src="./config.js"></script>
   <script src="./app.js"></script>
