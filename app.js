@@ -11,6 +11,18 @@
     group: new Set(),
     godown: new Set()
   };
+  const packageConversions = new Map([
+    ["bheli", { kilograms: 10, unit: "bag" }],
+    ["gur box 2*2 20kg", { kilograms: 20, unit: "box" }],
+    ["gur box 27kg", { kilograms: 27, unit: "box" }],
+    ["gur katta", { kilograms: 40, unit: "bag" }],
+    ["mc12", { kilograms: 38, unit: "bag" }]
+  ]);
+  const kilogramUnits = new Set(["kg", "kgs", "kilogram", "kilograms"]);
+  const pluralPackageUnits = new Map([
+    ["bag", "bags"],
+    ["box", "boxes"]
+  ]);
 
   const elements = {
     stockCount: document.getElementById("stock-count"),
@@ -37,6 +49,35 @@
     return toNumber(value).toLocaleString("en-IN", { maximumFractionDigits: 2 });
   }
 
+  function formatQuantity(row) {
+    if (!row.unit) return formatNumber(row.qty);
+    const unit = row.qty !== 1 && pluralPackageUnits.has(row.unit)
+      ? pluralPackageUnits.get(row.unit)
+      : row.unit;
+    return `${formatNumber(row.qty)} ${unit}`;
+  }
+
+  function normalizeItemName(name) {
+    return String(name ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/^['"]+|['"]+$/g, "")
+      .replace(/\s+/g, " ");
+  }
+
+  function convertPackageQuantity(row) {
+    const conversion = packageConversions.get(normalizeItemName(row.name));
+    if (!conversion || !kilogramUnits.has(String(row.unit).trim().toLowerCase())) {
+      return row;
+    }
+
+    return {
+      ...row,
+      qty: row.qty / conversion.kilograms,
+      unit: conversion.unit
+    };
+  }
+
   function escapeHtml(value) {
     const span = document.createElement("span");
     span.textContent = String(value ?? "");
@@ -46,40 +87,40 @@
   function normalizeStock(stock) {
     return stock.map((row) => {
       if (Array.isArray(row)) {
-        return {
+        return convertPackageQuantity({
           name: row[0] || "",
           group: row[1] || "",
           qty: toNumber(row[2]),
           unit: row[3] || ""
-        };
+        });
       }
-      return {
+      return convertPackageQuantity({
         name: row.name || row.item || "",
         group: row.group || "",
         qty: toNumber(row.qty ?? row.quantity),
         unit: row.unit || ""
-      };
+      });
     }).filter((row) => row.name);
   }
 
   function normalizeGodowns(godowns) {
     return godowns.map((row) => {
       if (Array.isArray(row)) {
-        return {
+        return convertPackageQuantity({
           name: row[0] || "",
           godown: row[1] || "",
           qty: toNumber(row[2]),
           unit: row[3] || "",
           group: row[4] || ""
-        };
+        });
       }
-      return {
+      return convertPackageQuantity({
         name: row.name || row.item || "",
         godown: row.godown || row.location || "",
         qty: toNumber(row.qty ?? row.quantity),
         unit: row.unit || "",
         group: row.group || ""
-      };
+      });
     }).filter((row) => row.name && row.godown);
   }
 
@@ -115,9 +156,7 @@
     elements.stockList.innerHTML = rows.map((row) => `
       <li class="stock-item">
         <span class="stock-item-name">${escapeHtml(row.name)}</span>
-        <span class="stock-item-quantity">
-          ${formatNumber(row.qty)}${row.unit ? ` ${escapeHtml(row.unit)}` : ""}
-        </span>
+        <span class="stock-item-quantity">${escapeHtml(formatQuantity(row))}</span>
       </li>
     `).join("");
   }
@@ -127,7 +166,7 @@
       ? ["Stock item", "Closing quantity"]
       : ["Stock item", "Group", "Closing quantity"];
     const body = rows.map((row) => {
-      const quantity = `${formatNumber(row.qty)}${row.unit ? ` ${escapeHtml(row.unit)}` : ""}`;
+      const quantity = escapeHtml(formatQuantity(row));
       const cells = view === "group"
         ? `<td>${escapeHtml(row.name)}</td><td class="numeric">${quantity}</td>`
         : `<td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.group || "Uncategorized")}</td><td class="numeric">${quantity}</td>`;
