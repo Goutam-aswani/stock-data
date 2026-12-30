@@ -25,6 +25,12 @@
   ]);
 
   const elements = {
+    summaryItems: document.getElementById("summary-items"),
+    summaryItemsDetail: document.getElementById("summary-items-detail"),
+    summaryGroups: document.getElementById("summary-groups"),
+    summaryGodowns: document.getElementById("summary-godowns"),
+    summaryGodownsDetail: document.getElementById("summary-godowns-detail"),
+    summaryLines: document.getElementById("summary-lines"),
     stockCount: document.getElementById("stock-count"),
     stockList: document.getElementById("stock-list"),
     stockSearch: document.getElementById("stock-search"),
@@ -264,6 +270,18 @@
     elements.statusDot.classList.remove("error");
   }
 
+  function renderSummary() {
+    const groups = new Set(stockRows.map((row) => row.group || "Uncategorized"));
+    const godowns = new Set(godownRows.map((row) => row.godown).filter(Boolean));
+    elements.summaryItems.textContent = formatNumber(stockRows.length);
+    elements.summaryItemsDetail.textContent = `${formatNumber(groups.size)} active groups`;
+    elements.summaryGroups.textContent = formatNumber(groups.size);
+    elements.summaryGodowns.textContent = formatNumber(godowns.size);
+    elements.summaryGodownsDetail.textContent =
+      godowns.size === 1 ? "Storage location" : "Storage locations";
+    elements.summaryLines.textContent = formatNumber(godownRows.length);
+  }
+
   async function loadDashboard() {
     if (!apiUrl || apiUrl.includes("YOUR_")) {
       showError("Add the Apps Script /exec API URL to config.js.");
@@ -289,6 +307,7 @@
 
       stockRows = normalizeStock(data.stock);
       godownRows = normalizeGodowns(data.godowns);
+      renderSummary();
       elements.syncedAt.textContent =
         data.summary.syncedAt || data.summary.synced_at || "Sync time unavailable";
       renderStockList();

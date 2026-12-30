@@ -9,6 +9,14 @@ A static GitHub Pages dashboard for inventory exported from Tally.
 - `app.js`
 - `config.js`
 
+## Workspace design skills
+
+Reusable coding instructions are available in `.github/skills`:
+
+- `frontend-design`: visual direction, interface hierarchy, accessibility, and responsive polish.
+- `brainstorming`: planning, wireframes, requirements clarification, and implementation planning.
+- `react-best-practices`: React and Next.js performance review guidance for future components.
+
 ## Apps Script
 
 Open the Google Apps Script attached to the dashboard spreadsheet and replace its

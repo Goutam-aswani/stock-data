@@ -8,12 +8,91 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <div class="dashboard">
-    <main class="stock-browser">
+  <div class="app-shell">
+    <aside class="app-sidebar" aria-label="Primary navigation">
+      <a class="brand" href="#" aria-label="Tally inventory home">
+        <span class="brand-mark" aria-hidden="true">T</span>
+        <span>Tally</span>
+      </a>
+      <nav class="nav-list">
+        <a class="nav-item" href="#">
+          <span class="nav-icon" aria-hidden="true">⌂</span>
+          <span>Overview</span>
+        </a>
+        <a class="nav-item is-active" href="#" aria-current="page">
+          <span class="nav-icon" aria-hidden="true">▦</span>
+          <span>Inventory</span>
+        </a>
+        <a class="nav-item" href="#">
+          <span class="nav-icon" aria-hidden="true">⌑</span>
+          <span>Groups</span>
+        </a>
+        <a class="nav-item" href="#">
+          <span class="nav-icon" aria-hidden="true">◇</span>
+          <span>Godowns</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="sync-indicator" id="status-dot"></span>
+        <div>
+          <span id="sync-status" class="sync-label">Loading</span>
+          <span id="synced-at" class="sync-time">Checking sync</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Inventory management</p>
+          <h1>Stock overview</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-button" type="button" aria-label="Notifications">•••</button>
+          <span class="avatar" aria-label="Current account">TA</span>
+        </div>
+      </header>
+
+      <section class="summary-grid" aria-label="Inventory summary">
+        <article class="summary-card">
+          <div class="summary-heading">
+            <span class="summary-icon summary-icon-green" aria-hidden="true">▦</span>
+            <span class="summary-label">Stock items</span>
+          </div>
+          <strong id="summary-items">—</strong>
+          <span class="summary-detail" id="summary-items-detail">Loading inventory</span>
+        </article>
+        <article class="summary-card">
+          <div class="summary-heading">
+            <span class="summary-icon summary-icon-blue" aria-hidden="true">◎</span>
+            <span class="summary-label">Stock groups</span>
+          </div>
+          <strong id="summary-groups">—</strong>
+          <span class="summary-detail">Active groups</span>
+        </article>
+        <article class="summary-card">
+          <div class="summary-heading">
+            <span class="summary-icon summary-icon-orange" aria-hidden="true">◇</span>
+            <span class="summary-label">Godowns</span>
+          </div>
+          <strong id="summary-godowns">—</strong>
+          <span class="summary-detail" id="summary-godowns-detail">Storage locations</span>
+        </article>
+        <article class="summary-card">
+          <div class="summary-heading">
+            <span class="summary-icon summary-icon-purple" aria-hidden="true">↗</span>
+            <span class="summary-label">Stock lines</span>
+          </div>
+          <strong id="summary-lines">—</strong>
+          <span class="summary-detail">Across all locations</span>
+        </article>
+      </section>
+
+      <main class="stock-browser">
       <aside class="item-sidebar" aria-labelledby="items-title">
         <header class="sidebar-header">
           <p class="eyebrow">Browse items</p>
-          <h1 id="items-title">Stock Items</h1>
+          <h2 id="items-title">Stock items</h2>
           <label class="search-box">
             <span class="sr-only">Search stock items</span>
             <svg aria-hidden="true" viewBox="0 0 20 20">
@@ -66,17 +145,11 @@
         <div id="inventory-list" class="inventory-list" aria-live="polite">
           <div class="empty-state">Loading your stock…</div>
         </div>
-        <footer class="inventory-footer">
-          <span class="sync-indicator" id="status-dot"></span>
-          <div class="sync-copy">
-            <span id="sync-status" class="sync-label">Loading stock…</span>
-            <span id="synced-at" class="sync-time">Checking latest sync</span>
-          </div>
-        </footer>
       </section>
-    </main>
+      </main>
 
-    <div class="error-banner" id="error-banner" role="alert" hidden></div>
+      <div class="error-banner" id="error-banner" role="alert" hidden></div>
+    </div>
   </div>
 
   <script src="./config.js"></script>
